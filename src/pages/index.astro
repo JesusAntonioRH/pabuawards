@@ -1,0 +1,167 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { eventMeta } from "../data/mock";
+---
+
+<BaseLayout title="Pabu Awards 2026" variant="home">
+  <section class="hero relative flex min-h-[calc(100vh-4.5rem)] flex-col items-center justify-center overflow-hidden px-5 py-12 text-center">
+    <div class="hero-wash" aria-hidden="true">
+      <img src="/brand/paburox-logo-lg.png" alt="" width="1200" height="1200" decoding="async" />
+    </div>
+
+    <div class="relative z-10 flex w-full max-w-4xl flex-col items-center">
+      <div class="fade-up mb-5 inline-flex items-center gap-2 border border-emerald/50 px-4 py-2 text-[10px] tracking-[0.28em] text-emerald-glow uppercase">
+        <span>♥</span>
+        <span>Una noche de Pabstraps</span>
+        <span>♥</span>
+      </div>
+
+      <h1
+        class="fade-up fade-up-delay-1 font-display text-5xl font-bold tracking-[0.18em] text-silver text-glow-silver sm:text-7xl md:text-8xl"
+        transition:name="title"
+      >
+        PABU
+        <span class="block text-gold-bright text-glow-gold">AWARDS</span>
+      </h1>
+
+      <div class="fade-up fade-up-delay-2 mt-5 flex items-center gap-4 text-gold">
+        <span class="h-px w-10 bg-gradient-to-r from-transparent to-gold"></span>
+        <p class="font-display text-2xl tracking-[0.45em] text-gold-bright text-glow-gold sm:text-3xl">
+          {eventMeta.year.split("").join(" ")}
+        </p>
+        <span class="h-px w-10 bg-gradient-to-l from-transparent to-gold"></span>
+      </div>
+
+      <p class="fade-up fade-up-delay-2 mt-4 max-w-xl text-sm tracking-[0.22em] text-muted uppercase">
+        {eventMeta.tagline}
+      </p>
+
+      <div class="fade-up fade-up-delay-2 hero-emblem mt-8">
+        <img src="/brand/paburox-logo-lg.png" alt="PaburoX" width="1200" height="1200" decoding="async" />
+      </div>
+
+      <a href="/votar" class="vote-cta fade-up fade-up-delay-3 mt-10" transition:name="vote-cta">
+        <span class="vote-cta__glow" aria-hidden="true"></span>
+        <span class="vote-cta__label">Votar</span>
+        <span class="vote-cta__sub">Entra a la premiación</span>
+      </a>
+    </div>
+  </section>
+
+  <style>
+    .hero {
+      isolation: isolate;
+    }
+
+    .hero-wash {
+      pointer-events: none;
+      position: absolute;
+      inset: auto 50% -8% auto;
+      z-index: 0;
+      width: min(120vw, 1100px);
+      translate: 50% 0;
+      opacity: 0.07;
+      filter: blur(18px) saturate(1.2);
+    }
+
+    .hero-wash img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .hero-emblem {
+      position: relative;
+      width: min(48vw, 220px);
+      aspect-ratio: 1;
+    }
+
+    .hero-emblem::before {
+      content: "";
+      position: absolute;
+      inset: 8%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0, 214, 143, 0.22), transparent 70%);
+      filter: blur(16px);
+      z-index: -1;
+    }
+
+    .hero-emblem img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      filter: drop-shadow(0 0 28px rgba(0, 229, 200, 0.28));
+    }
+
+    .vote-cta {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      min-width: min(86vw, 340px);
+      padding: 1.35rem 2.4rem;
+      border: 1px solid rgba(212, 175, 55, 0.65);
+      background: linear-gradient(135deg, rgba(0, 184, 122, 0.28), rgba(212, 175, 55, 0.18));
+      overflow: hidden;
+      transition:
+        transform 220ms ease,
+        box-shadow 220ms ease,
+        border-color 220ms ease;
+    }
+
+    .vote-cta:hover {
+      transform: translateY(-3px) scale(1.02);
+      border-color: var(--color-gold-bright);
+      box-shadow:
+        0 0 30px rgba(0, 214, 143, 0.35),
+        0 0 60px rgba(212, 175, 55, 0.2);
+    }
+
+    .vote-cta__glow {
+      position: absolute;
+      inset: -40%;
+      background: conic-gradient(from 90deg, transparent, rgba(245, 215, 110, 0.35), transparent 40%);
+      animation: spin-glow 6s linear infinite;
+      opacity: 0.55;
+    }
+
+    .vote-cta__label,
+    .vote-cta__sub {
+      position: relative;
+      z-index: 1;
+    }
+
+    .vote-cta__label {
+      font-family: var(--font-display);
+      font-size: clamp(1.8rem, 5vw, 2.6rem);
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--color-gold-bright);
+      text-shadow:
+        0 0 12px rgba(245, 215, 110, 0.55),
+        0 0 28px rgba(0, 214, 143, 0.35);
+    }
+
+    .vote-cta__sub {
+      font-size: 0.68rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+    }
+
+    @keyframes spin-glow {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @media (min-width: 768px) {
+      .hero-emblem {
+        width: min(34vw, 250px);
+      }
+    }
+  </style>
+</BaseLayout>

@@ -1,0 +1,329 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const rays = [
+  { rot: -6, len: 540, w: 34 },
+  { rot: 16, len: 470, w: 16 },
+  { rot: 34, len: 520, w: 26 },
+  { rot: 58, len: 430, w: 12 },
+  { rot: 78, len: 500, w: 22 },
+  { rot: 102, len: 460, w: 14 },
+  { rot: 124, len: 530, w: 30 },
+  { rot: 148, len: 410, w: 11 },
+  { rot: 168, len: 500, w: 24 },
+  { rot: 196, len: 450, w: 15 },
+  { rot: 214, len: 525, w: 28 },
+  { rot: 242, len: 440, w: 13 },
+  { rot: 262, len: 510, w: 22 },
+  { rot: 286, len: 400, w: 10 },
+  { rot: 308, len: 490, w: 26 },
+  { rot: 334, len: 455, w: 14 },
+];
+
+function rayPath(rot: number, len: number, w: number) {
+  const rad = (rot * Math.PI) / 180;
+  const dx = Math.sin(rad);
+  const dy = -Math.cos(rad);
+  const px = Math.cos(rad);
+  const py = Math.sin(rad);
+  const inner = w / 2;
+  const outer = Math.max(1.5, w * 0.08);
+  const ox = 500;
+  const oy = 470;
+  const x = ox + dx * len;
+  const y = oy + dy * len;
+  return `M ${ox - px * inner} ${oy - py * inner} L ${ox + px * inner} ${oy + py * inner} L ${x + px * outer} ${y + py * outer} L ${x - px * outer} ${y - py * outer} Z`;
+}
+
+const sparks = [
+  [180, 150],
+  [800, 170],
+  [140, 430],
+  [860, 390],
+  [250, 700],
+  [760, 680],
+  [500, 120],
+  [620, 300],
+  [340, 280],
+  [880, 560],
+];
+---
+
+<BaseLayout title="Entrada — Pabu Awards" variant="gala" description="Vista previa de la entrada de pelea.">
+  <section class="entrance" id="entrance">
+    <svg class="scene" viewBox="0 0 1000 1000" aria-hidden="true">
+      <defs>
+        <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
+          <stop offset="18%" stop-color="#ffd2ff" stop-opacity="0.55" />
+          <stop offset="46%" stop-color="#7a2cff" stop-opacity="0.28" />
+          <stop offset="100%" stop-color="#7a2cff" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="beam" cx="500" cy="470" r="560" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#fffef8" />
+          <stop offset="10%" stop-color="#ffe7a3" />
+          <stop offset="32%" stop-color="#ffc14a" stop-opacity="0.9" />
+          <stop offset="68%" stop-color="#ffb020" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="ringGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="62%" stop-color="#7ecbff" stop-opacity="0" />
+          <stop offset="78%" stop-color="#9ae7ff" stop-opacity="0.95" />
+          <stop offset="86%" stop-color="#d16bff" stop-opacity="0.8" />
+          <stop offset="100%" stop-color="#d16bff" stop-opacity="0" />
+        </radialGradient>
+      </defs>
+
+      <circle class="halo" cx="500" cy="470" r="340" fill="url(#halo)" />
+      <circle class="ring" cx="500" cy="470" r="210" fill="url(#ringGlow)" />
+
+      <g class="rays">
+        {rays.map((ray) => <path d={rayPath(ray.rot, ray.len, ray.w)} fill="url(#beam)" />)}
+      </g>
+
+      <g transform="translate(500 448)">
+      <g class="emblem">
+        <path
+          fill="#100814"
+          stroke="#ffe7a4"
+          stroke-width="14"
+          stroke-linejoin="round"
+          d="M0 118C0 118-92 62-96 8-99-28-78-58-48-60-28-61-14-48-6-30-14-46-28-62-46-58-64-54-70-34-58-24-46-14-28-20-20-36-14-48-4-44 0-24 4-44 14-48 20-36 28-20 46-14 58-24 70-34 64-54 46-58 28-62 14-46 6-30 14-48 28-61 48-60 78-58 99-28 96 8 92 62 0 118 0 118Z"
+        />
+        <path
+          fill="none"
+          stroke="#fffaf0"
+          stroke-width="4"
+          stroke-linejoin="round"
+          d="M0 118C0 118-92 62-96 8-99-28-78-58-48-60-28-61-14-48-6-30-14-46-28-62-46-58-64-54-70-34-58-24-46-14-28-20-20-36-14-48-4-44 0-24 4-44 14-48 20-36 28-20 46-14 58-24 70-34 64-54 46-58 28-62 14-46 6-30 14-48 28-61 48-60 78-58 99-28 96 8 92 62 0 118 0 118Z"
+        />
+      </g>
+      </g>
+
+      {
+        sparks.map(([x, y]) => (
+          <circle class="spark" cx={x} cy={y} r="3.2" fill="#fff" />
+        ))
+      }
+    </svg>
+
+    <div class="whiteout" aria-hidden="true"></div>
+
+    <div class="reveal">
+      <p class="reveal__kicker">Categoría</p>
+      <h1 class="reveal__title">Mejor clip</h1>
+    </div>
+
+    <button type="button" class="btn-outline entrance__replay" id="replay">Repetir entrada</button>
+  </section>
+</BaseLayout>
+
+<style>
+  .entrance {
+    position: relative;
+    display: grid;
+    min-height: 100vh;
+    place-items: center;
+    overflow: hidden;
+    background: #000;
+  }
+
+  .scene {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+  }
+
+  .halo,
+  .ring,
+  .rays,
+  .emblem,
+  .spark,
+  .whiteout,
+  .reveal {
+    opacity: 0;
+  }
+
+  .whiteout {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    background: #fff;
+  }
+
+  .reveal {
+    position: relative;
+    z-index: 3;
+    text-align: center;
+    padding: 0 1.5rem;
+  }
+
+  .reveal__kicker {
+    font-size: 0.75rem;
+    letter-spacing: 0.42em;
+    text-transform: uppercase;
+    color: var(--color-gold);
+  }
+
+  .reveal__title {
+    margin-top: 0.75rem;
+    font-family: var(--font-display);
+    font-size: clamp(2.4rem, 7vw, 4.4rem);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-gold-bright);
+    text-shadow: 0 0 22px rgba(245, 215, 110, 0.45);
+  }
+
+  .entrance__replay {
+    position: absolute;
+    bottom: 1.6rem;
+    z-index: 6;
+  }
+
+  .entrance.is-playing .ring {
+    animation: ring-in 1400ms ease-out 200ms both;
+  }
+
+  .ring,
+  .halo {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .rays {
+    transform-box: view-box;
+    transform-origin: 500px 470px;
+  }
+
+  .emblem {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .entrance.is-playing .halo,
+  .entrance.is-playing .spark {
+    animation: burst-life 2600ms ease-out 700ms both;
+  }
+
+  .entrance.is-playing .rays {
+    animation:
+      burst-life 2600ms ease-out 700ms both,
+      rays-spin 2200ms cubic-bezier(0.16, 0.75, 0.2, 1) 700ms both;
+  }
+
+  .entrance.is-playing .emblem {
+    animation: emblem-in 2400ms cubic-bezier(0.16, 0.8, 0.2, 1) 900ms both;
+  }
+
+  .entrance.is-playing .whiteout {
+    animation: whiteout 2000ms ease 2400ms both;
+  }
+
+  .entrance.is-playing .reveal {
+    animation: title-slam 700ms cubic-bezier(0.16, 0.9, 0.2, 1) 3700ms both;
+  }
+
+  @keyframes ring-in {
+    0% {
+      opacity: 0;
+      transform: scale(0.15);
+    }
+    35% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.35);
+    }
+  }
+
+  @keyframes burst-life {
+    0% {
+      opacity: 0;
+    }
+    16% {
+      opacity: 1;
+    }
+    80% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes rays-spin {
+    0% {
+      transform: scale(0.2) rotate(-12deg);
+    }
+    100% {
+      transform: scale(1) rotate(8deg);
+    }
+  }
+
+  @keyframes emblem-in {
+    0% {
+      opacity: 0;
+      transform: scale(0.2);
+    }
+    28% {
+      opacity: 1;
+      transform: scale(0.92);
+    }
+    72% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.06);
+    }
+  }
+
+  @keyframes whiteout {
+    0% {
+      opacity: 0;
+    }
+    30% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes title-slam {
+    0% {
+      opacity: 0;
+      transform: scale(1.28);
+      filter: blur(8px);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+      filter: blur(0);
+    }
+  }
+</style>
+
+<script>
+  const root = document.getElementById("entrance");
+  const replay = document.getElementById("replay");
+
+  function play() {
+    if (!root) return;
+    root.classList.remove("is-playing");
+    void root.offsetWidth;
+    root.classList.add("is-playing");
+  }
+
+  replay?.addEventListener("click", play);
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "r" || event.key === "R") play();
+  });
+
+  play();
+</script>

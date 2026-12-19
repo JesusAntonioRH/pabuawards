@@ -1,0 +1,43 @@
+---
+import type { Category } from "../data/mock";
+
+interface Props {
+  category: Category;
+  featured?: boolean;
+}
+
+const { category, featured = false } = Astro.props;
+---
+
+<a
+  href={`/votar/${category.slug}`}
+  class:list={[
+    "panel group block p-5 transition duration-300 hover:-translate-y-1 hover:border-gold/60",
+    featured && "panel-gold pulse-glow",
+  ]}
+>
+  <div class="mb-4 flex items-start justify-between gap-3">
+    <span class="text-2xl text-gold-bright text-glow-gold">{category.icon}</span>
+    <div class="flex flex-col items-end gap-2">
+      <span
+        class:list={[
+          "border px-2 py-1 text-[9px] tracking-[0.18em] uppercase",
+          category.votingOpen ? "border-emerald/60 text-emerald-glow" : "border-muted/40 text-muted",
+        ]}
+      >
+        {category.votingOpen ? "Votación abierta" : "Pronto"}
+      </span>
+      <span class="text-[9px] tracking-[0.16em] text-muted uppercase">
+        {category.kind === "clip" ? "Clips" : "Texto"}
+      </span>
+    </div>
+  </div>
+
+  <h3 class="font-display text-xl tracking-wide text-silver transition group-hover:text-gold-bright">
+    {category.name}
+  </h3>
+  <p class="mt-2 text-sm leading-relaxed text-muted">{category.description}</p>
+  <p class="mt-5 text-[10px] tracking-[0.2em] text-gold uppercase">
+    {category.nominationCount} nominaciones →
+  </p>
+</a>

@@ -1,0 +1,164 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import NominationCard from "../../components/NominationCard.astro";
+import { getNominationsByCategory } from "../../data/mock";
+import { loadCategories } from "../../lib/categories";
+
+export async function getStaticPaths() {
+  const categories = await loadCategories();
+  return categories.map((category) => ({
+    params: { slug: category.slug },
+  }));
+}
+
+const { slug } = Astro.params;
+const categories = await loadCategories();
+const openCategories = categories.filter((category) => category.votingOpen);
+const category = categories.find((item) => item.slug === slug);
+
+if (!category) {
+  return Astro.redirect("/votar");
+}
+
+const noms = getNominationsByCategory(category.slug);
+const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const position = openCategories.findIndex((item) => item.slug === category.slug) + 1;
+---
+
+<BaseLayout title={`${category.name} — Boleta`}>
+  <section class="mx-auto max-w-5xl px-5 py-10 pb-32" data-ballot-page data-category-slug={category.slug}>
+    <a href="/votar" class="text-[11px] tracking-[0.2em] text-muted uppercase transition hover:text-gold-bright">
+      ← Volver a la boleta
+    </a>
+
+    <div class="mt-6 mb-8 max-w-3xl">
+      <p class="text-[11px] tracking-[0.28em] text-gold uppercase">
+        {position > 0 ? `Categoría ${String(position).padStart(2, "0")} de ${String(openCategories.length).padStart(2, "0")}` : "Categoría"}
+      </p>
+      <h1 class="mt-3 font-display text-4xl tracking-[0.08em] text-silver text-glow-silver sm:text-5xl">
+        {category.name}
+      </h1>
+      <p class="mt-3 text-muted">{category.description}</p>
+      <p class="mt-4 text-xs tracking-[0.18em] text-gold uppercase">
+        {category.kind === "clip" ? "Elige un clip" : "Elige un nominado"} · uno solo
+      </p>
+    </div>
+
+    {
+      category.votingOpen ? (
+        <div class="grid gap-5 md:grid-cols-2" id="ballot">
+          {noms.map((nomination, index) => (
+            <NominationCard nomination={nomination} letter={letters[index] ?? String(index + 1)} showVote />
+          ))}
+        </div>
+      ) : (
+        <div class="panel p-10 text-center">
+          <p class="font-display text-2xl text-silver">Esta categoría está cerrada</p>
+        </div>
+      )
+    }
+
+    {
+      category.votingOpen && noms.length === 0 && (
+        <div class="panel mt-6 p-10 text-center">
+          <p class="font-display text-2xl text-silver">Aún no hay nominados</p>
+          <p class="mt-2 text-sm text-muted">Cuando el equipo cierre la lista, aparecen aquí.</p>
+        </div>
+      )
+    }
+  </section>
+
+  {
+    category.votingOpen && noms.length > 0 && (
+      <div class="ballot-dock">
+        <div class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-4">
+          <div class="min-w-0">
+            <p class="text-[10px] tracking-[0.18em] text-muted uppercase">Tu elección</p>
+            <p class="truncate font-display text-lg text-silver" data-picked-title>Ninguna todavía</p>
+          </div>
+          <button type="button" class="btn-solid shrink-0" data-save-choice disabled>
+            Guardar elección
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  <script>
+    import { readBallot, writeChoice } from "../../lib/ballot";
+
+    function setupBallot() {
+      const page = document.querySelector<HTMLElement>("[data-ballot-page]");
+      const ballot = document.getElementById("ballot");
+      const save = document.querySelector<HTMLButtonElement>("[data-save-choice]");
+      const picked = document.querySelector("[data-picked-title]");
+      if (!page || !ballot || !save || !picked) return;
+
+      const slug = page.dataset.categorySlug ?? "";
+      let selectedId = "";
+      let selectedTitle = "";
+
+      const paint = () => {
+        ballot.querySelectorAll<HTMLElement>("[data-nominee]").forEach((card) => {
+          const on = card.dataset.nominationId === selectedId;
+          card.classList.toggle("is-selected", on);
+          const button = card.querySelector("[data-pick]");
+          if (button) button.textContent = on ? "Elegido" : "Elegir";
+        });
+        picked.textContent = selectedTitle || "Ninguna todavía";
+        save.disabled = !selectedId;
+      };
+
+      const choose = (card: HTMLElement) => {
+        selectedId = card.dataset.nominationId ?? "";
+        selectedTitle = card.dataset.nominationTitle ?? "";
+        paint();
+      };
+
+      const saved = readBallot()[slug];
+      if (saved?.id) {
+        selectedId = saved.id;
+        selectedTitle = saved.title;
+      }
+      paint();
+
+      ballot.onclick = (event) => {
+        const target = event.target as HTMLElement | null;
+        const card = target?.closest<HTMLElement>("[data-nominee]");
+        if (card) choose(card);
+      };
+
+      save.onclick = () => {
+        if (!selectedId) return;
+        writeChoice(slug, { id: selectedId, title: selectedTitle });
+        save.textContent = "Guardado";
+        window.setTimeout(() => {
+          window.location.href = "/votar";
+        }, 450);
+      };
+    }
+
+    setupBallot();
+    document.addEventListener("astro:page-load", setupBallot);
+  </script>
+</BaseLayout>
+
+<style>
+  .ballot-dock {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    border-top: 1px solid rgba(212, 175, 55, 0.35);
+    background: rgba(5, 10, 7, 0.92);
+    backdrop-filter: blur(12px);
+  }
+
+  .btn-solid:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+    transform: none;
+    filter: none;
+  }
+</style>

@@ -1,0 +1,75 @@
+---
+import type { Nomination } from "../data/mock";
+
+interface Props {
+  nomination: Nomination;
+  letter: string;
+  showVote?: boolean;
+}
+
+const { nomination, letter, showVote = true } = Astro.props;
+const isText = nomination.kind === "text";
+---
+
+<article
+  class="nominee panel overflow-hidden"
+  data-nominee
+  data-nomination-id={nomination.id}
+  data-nomination-title={nomination.title}
+>
+  {
+    isText ? (
+      <div class="relative flex min-h-40 flex-col items-center justify-center gap-2 bg-gradient-to-br from-pine/70 via-night to-void px-6 py-8 text-center">
+        <p class="text-[10px] tracking-[0.22em] text-gold uppercase">Nominado</p>
+        <p class="font-display text-3xl text-emerald-glow text-glow-emerald">{nomination.subject ?? nomination.title}</p>
+        <p class="max-w-sm text-sm text-muted">{nomination.description}</p>
+      </div>
+    ) : (
+      <div class="relative flex aspect-video items-center justify-center bg-gradient-to-br from-pine/80 via-night to-void">
+        <div class="px-6 text-center">
+          <p class="font-display text-2xl text-silver">{nomination.title}</p>
+          <p class="mt-2 text-sm text-muted">{nomination.description}</p>
+        </div>
+      </div>
+    )
+  }
+
+  <div class="flex items-center gap-4 p-4">
+    <span class="nominee-letter font-display text-2xl text-gold-bright">{letter}</span>
+    <div class="min-w-0 flex-1">
+      <h3 class="font-display text-lg text-silver">{isText ? nomination.title : nomination.title}</h3>
+      {isText && nomination.subject && <p class="mt-1 text-sm text-emerald-glow">{nomination.subject}</p>}
+    </div>
+    {
+      showVote && (
+        <button type="button" class="btn-outline shrink-0 !px-3 !py-2 !text-[10px]" data-pick>
+          Elegir
+        </button>
+      )
+    }
+  </div>
+</article>
+
+<style>
+  .nominee {
+    cursor: pointer;
+    transition:
+      border-color 200ms ease,
+      transform 200ms ease,
+      box-shadow 200ms ease;
+  }
+
+  .nominee:hover {
+    border-color: rgba(212, 175, 55, 0.55);
+    transform: translateY(-2px);
+  }
+
+  .nominee.is-selected {
+    border-color: rgba(245, 215, 110, 0.9);
+    box-shadow: var(--shadow-glow-gold);
+  }
+
+  .nominee.is-selected .nominee-letter {
+    color: var(--color-emerald-glow);
+  }
+</style>

@@ -1,0 +1,50 @@
+---
+const particles = Array.from({ length: 28 }, (_, index) => {
+  const symbols = ["♥", "✦", "✧", "★", "·"];
+  return {
+    id: index,
+    symbol: symbols[index % symbols.length],
+    left: `${(index * 17 + 7) % 100}%`,
+    delay: `${(index % 12) * 0.7}s`,
+    duration: `${14 + (index % 9)}s`,
+    size: `${0.55 + (index % 5) * 0.18}rem`,
+    gold: index % 3 === 0,
+  };
+});
+---
+
+<div class="particle-field" aria-hidden="true">
+  {
+    particles.map((particle) => (
+      <span
+        class:list={["particle", particle.gold && "is-gold"]}
+        style={`left:${particle.left};animation-delay:${particle.delay};animation-duration:${particle.duration};font-size:${particle.size};`}
+      >
+        {particle.symbol}
+      </span>
+    ))
+  }
+</div>
+
+<style>
+  .particle-field {
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    z-index: 0;
+  }
+
+  .particle {
+    position: absolute;
+    bottom: -2rem;
+    color: rgba(0, 214, 143, 0.55);
+    animation-name: drift;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+
+  .particle.is-gold {
+    color: rgba(212, 175, 55, 0.55);
+  }
+</style>

@@ -1,0 +1,222 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { getResultsByCategory } from "../data/mock";
+
+const show = getResultsByCategory().map(({ category, podium }) => ({
+  name: category.name,
+  icon: category.icon,
+  description: category.description,
+  nominees: podium.map((item) => ({
+    id: item.id,
+    title: item.title,
+    votes: item.votes,
+    clipUrl: item.clipUrl,
+  })),
+  winner: podium[0]
+    ? { title: podium[0].title, votes: podium[0].votes, clipUrl: podium[0].clipUrl }
+    : null,
+}));
+---
+
+<BaseLayout title="Gala — Pabu Awards" variant="gala" description="Modo ceremonía para revelar ganadores en stream.">
+  <section class="gala relative flex min-h-screen flex-col items-center justify-center px-5 py-10 text-center" id="gala-root">
+    <a href="/admin" class="absolute top-5 left-5 z-20 text-[10px] tracking-[0.2em] text-muted/70 uppercase hover:text-gold-bright">
+      ← Admin
+    </a>
+
+    <div id="gala-stage" class="relative z-10 w-full max-w-4xl">
+      <p class="mb-4 text-[11px] tracking-[0.3em] text-gold uppercase" id="gala-eyebrow">Pabu Awards 2026</p>
+      <h1 class="font-display text-4xl tracking-[0.12em] text-silver text-glow-silver sm:text-6xl" id="gala-title">
+        La Gala
+      </h1>
+      <p class="mx-auto mt-4 max-w-2xl text-sm text-muted sm:text-base" id="gala-copy">
+        Lista para el recorrido. El streamer avanza categoría por categoría y revela al ganador.
+      </p>
+
+      <div id="gala-nominees" class="mt-10 grid gap-3 sm:grid-cols-2" hidden></div>
+      <div id="gala-winner" class="winner mt-10" hidden></div>
+    </div>
+
+    <div class="relative z-10 mt-12 flex flex-wrap items-center justify-center gap-3">
+      <button type="button" class="btn-outline" id="gala-prev">Anterior</button>
+      <button type="button" class="btn-solid" id="gala-next">Comenzar →</button>
+    </div>
+
+    <p class="relative z-10 mt-6 text-[10px] tracking-[0.2em] text-muted uppercase">
+      Paso <span id="gala-step">0</span> / <span id="gala-total">0</span>
+    </p>
+  </section>
+
+  <script id="gala-data" type="application/json">{JSON.stringify(show)}</script>
+
+  <style>
+    .gala {
+      background:
+        radial-gradient(ellipse 70% 50% at 50% 30%, rgba(18, 90, 55, 0.35), transparent 60%),
+        #020805;
+    }
+
+    #gala-stage.is-slam #gala-title {
+      animation: slam 700ms cubic-bezier(0.2, 0.9, 0.2, 1) both;
+    }
+
+    #gala-nominees .nominee {
+      border: 1px solid rgba(0, 184, 122, 0.35);
+      background: rgba(5, 14, 10, 0.65);
+      padding: 1rem;
+      animation: fade-up 500ms ease both;
+    }
+
+    .winner {
+      border: 1px solid rgba(212, 175, 55, 0.7);
+      background: rgba(12, 10, 4, 0.75);
+      padding: 2rem 1.25rem;
+      box-shadow: var(--shadow-glow-gold);
+      animation: slam 800ms cubic-bezier(0.2, 0.9, 0.2, 1) both;
+    }
+
+    .winner__label {
+      font-size: 0.7rem;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--color-gold);
+    }
+
+    .winner__title {
+      margin-top: 0.75rem;
+      font-family: var(--font-display);
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      color: var(--color-gold-bright);
+      text-shadow:
+        0 0 16px rgba(245, 215, 110, 0.55),
+        0 0 40px rgba(0, 214, 143, 0.25);
+    }
+
+    @keyframes slam {
+      0% {
+        opacity: 0;
+        transform: scale(1.35);
+        filter: blur(8px);
+      }
+      60% {
+        opacity: 1;
+        filter: blur(0);
+      }
+      100% {
+        transform: scale(1);
+      }
+    }
+  </style>
+
+  <script>
+    const data = JSON.parse(document.getElementById("gala-data")?.textContent || "[]");
+
+    const steps = [{ kind: "intro" }];
+    data.forEach((_, index) => {
+      steps.push({ kind: "category", index });
+      steps.push({ kind: "nominees", index });
+      steps.push({ kind: "winner", index });
+    });
+    steps.push({ kind: "finale" });
+
+    let cursor = 0;
+
+    const title = document.getElementById("gala-title");
+    const copy = document.getElementById("gala-copy");
+    const eyebrow = document.getElementById("gala-eyebrow");
+    const nominees = document.getElementById("gala-nominees");
+    const winner = document.getElementById("gala-winner");
+    const stage = document.getElementById("gala-stage");
+    const nextBtn = document.getElementById("gala-next");
+    const prevBtn = document.getElementById("gala-prev");
+    const stepLabel = document.getElementById("gala-step");
+    const totalLabel = document.getElementById("gala-total");
+
+    if (totalLabel) totalLabel.textContent = String(steps.length - 1);
+
+    function render() {
+      const step = steps[cursor];
+      if (!title || !copy || !eyebrow || !nominees || !winner || !stage || !nextBtn || !prevBtn || !stepLabel) return;
+
+      nominees.hidden = true;
+      winner.hidden = true;
+      nominees.innerHTML = "";
+      winner.innerHTML = "";
+      stage.classList.remove("is-slam");
+      void stage.offsetWidth;
+      stage.classList.add("is-slam");
+      stepLabel.textContent = String(cursor);
+
+      if (step.kind === "intro") {
+        eyebrow.textContent = "Pabu Awards 2026";
+        title.textContent = "La Gala";
+        copy.textContent = "Lista para el recorrido. Avanza para presentar cada categoría.";
+        nextBtn.textContent = "Comenzar →";
+      } else if (step.kind === "category") {
+        const item = data[step.index];
+        eyebrow.textContent = `Categoría ${step.index + 1} de ${data.length}`;
+        title.textContent = `${item.icon} ${item.name}`;
+        copy.textContent = item.description;
+        nextBtn.textContent = "Ver nominados →";
+      } else if (step.kind === "nominees") {
+        const item = data[step.index];
+        eyebrow.textContent = item.name;
+        title.textContent = "Los nominados";
+        copy.textContent = "Los momentos nominados. El chat ya votó.";
+        nominees.hidden = false;
+        item.nominees.forEach((nominee, i) => {
+          const card = document.createElement("div");
+          card.className = "nominee";
+          card.style.animationDelay = `${i * 90}ms`;
+          card.innerHTML = `<p class="font-display text-lg text-silver">${nominee.title}</p><p class="mt-2 text-[10px] tracking-[0.16em] text-muted uppercase">Nominado</p>`;
+          nominees.appendChild(card);
+        });
+        nextBtn.textContent = "Revelar ganador ★";
+      } else if (step.kind === "winner") {
+        const item = data[step.index];
+        eyebrow.textContent = item.name;
+        title.textContent = "Y el premio es para…";
+        copy.textContent = "";
+        winner.hidden = false;
+        if (item.winner) {
+          winner.innerHTML = `<p class="winner__label">Ganador</p><p class="winner__title">${item.winner.title}</p><p class="mt-3 text-xs tracking-[0.18em] text-muted uppercase">${item.winner.votes} votos</p>`;
+        } else {
+          winner.innerHTML = `<p class="winner__title">Sin nominaciones</p>`;
+        }
+        nextBtn.textContent = step.index < data.length - 1 ? "Siguiente categoría →" : "Cierre →";
+      } else {
+        eyebrow.textContent = "Fin de la noche";
+        title.textContent = "Gracias, familia";
+        copy.textContent = "Eso fue Pabu Awards. Corazones al máximo.";
+        nextBtn.textContent = "Reiniciar gala";
+      }
+
+      prevBtn.disabled = cursor === 0;
+    }
+
+    nextBtn?.addEventListener("click", () => {
+      cursor = cursor >= steps.length - 1 ? 0 : cursor + 1;
+      render();
+    });
+
+    prevBtn?.addEventListener("click", () => {
+      if (cursor > 0) {
+        cursor -= 1;
+        render();
+      }
+    });
+
+    window.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowRight" || event.key === " ") {
+        event.preventDefault();
+        nextBtn?.click();
+      }
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        prevBtn?.click();
+      }
+    });
+
+    render();
+  </script>
+</BaseLayout>

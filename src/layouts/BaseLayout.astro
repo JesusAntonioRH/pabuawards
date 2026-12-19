@@ -1,0 +1,63 @@
+---
+import { ClientRouter } from "astro:transitions";
+import "../styles/global.css";
+import ParticleField from "../components/ParticleField.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+
+interface Props {
+  title?: string;
+  description?: string;
+  variant?: "public" | "admin" | "gala" | "home";
+}
+
+const {
+  title = "Pabu Awards 2026",
+  description = "La noche de oro de la comunidad Pabstraps.",
+  variant = "public",
+} = Astro.props;
+
+const showHeader = variant !== "gala";
+const showFooter = variant === "public" || variant === "home";
+const showParticles = variant !== "gala";
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Montserrat:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <ClientRouter />
+    <title>{title}</title>
+  </head>
+  <body class:list={["relative overflow-x-hidden", variant === "gala" && "gala-body"]}>
+    {showParticles && <ParticleField />}
+    <div class="relative z-10 flex min-h-screen flex-col">
+      {showHeader && <SiteHeader variant={variant === "admin" ? "admin" : variant === "home" ? "home" : "public"} />}
+      <main class="flex-1" transition:animate="fade">
+        <slot />
+      </main>
+      {showFooter && <SiteFooter />}
+    </div>
+  </body>
+</html>
+
+<style is:global>
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 520ms;
+  }
+
+  .gala-body {
+    background: #020805;
+  }
+</style>

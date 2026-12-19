@@ -1,5 +1,5 @@
 ---
-import type { Nomination } from "../data/mock";
+import type { Nomination } from "../data/event";
 
 interface Props {
   nomination: Nomination;
@@ -8,7 +8,7 @@ interface Props {
 }
 
 const { nomination, letter, showVote = true } = Astro.props;
-const isText = nomination.kind === "text";
+const isText = nomination.kind === "text" && !nomination.clipUrl;
 ---
 
 <article
@@ -23,6 +23,16 @@ const isText = nomination.kind === "text";
         <p class="text-[10px] tracking-[0.22em] text-gold uppercase">Nominado</p>
         <p class="font-display text-3xl text-emerald-glow text-glow-emerald">{nomination.subject ?? nomination.title}</p>
         <p class="max-w-sm text-sm text-muted">{nomination.description}</p>
+      </div>
+    ) : nomination.clipUrl ? (
+      <div class="aspect-video bg-void">
+        <iframe
+          class="h-full w-full"
+          data-clip-embed
+          data-clip-url={nomination.clipUrl}
+          title={nomination.title}
+          allowfullscreen
+        />
       </div>
     ) : (
       <div class="relative flex aspect-video items-center justify-center bg-gradient-to-br from-pine/80 via-night to-void">

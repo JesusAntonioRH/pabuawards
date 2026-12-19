@@ -1,26 +1,20 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { getResultsByCategory } from "../data/mock";
+import { categories } from "../data/event";
+import { withBase } from "../lib/paths";
 
-const show = getResultsByCategory().map(({ category, podium }) => ({
+const show = categories.map((category) => ({
   name: category.name,
   icon: category.icon,
   description: category.description,
-  nominees: podium.map((item) => ({
-    id: item.id,
-    title: item.title,
-    votes: item.votes,
-    clipUrl: item.clipUrl,
-  })),
-  winner: podium[0]
-    ? { title: podium[0].title, votes: podium[0].votes, clipUrl: podium[0].clipUrl }
-    : null,
+  nominees: [],
+  winner: null,
 }));
 ---
 
-<BaseLayout title="Gala — Pabu Awards" variant="gala" description="Modo ceremonía para revelar ganadores en stream.">
+<BaseLayout title="Gala — Pabu Awards" variant="gala" adminGate description="Modo ceremonía para revelar ganadores en stream.">
   <section class="gala relative flex min-h-screen flex-col items-center justify-center px-5 py-10 text-center" id="gala-root">
-    <a href="/admin" class="absolute top-5 left-5 z-20 text-[10px] tracking-[0.2em] text-muted/70 uppercase hover:text-gold-bright">
+    <a href={withBase("/admin")} class="absolute top-5 left-5 z-20 text-[10px] tracking-[0.2em] text-muted/70 uppercase hover:text-gold-bright">
       ← Admin
     </a>
 
@@ -47,7 +41,7 @@ const show = getResultsByCategory().map(({ category, podium }) => ({
     </p>
   </section>
 
-  <script id="gala-data" type="application/json">{JSON.stringify(show)}</script>
+  <script id="gala-data" type="application/json" set:html={JSON.stringify(show)} />
 
   <style>
     .gala {

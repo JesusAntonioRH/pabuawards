@@ -1,4 +1,14 @@
 export const BALLOT_KEY = "pabu-ballot-2026";
+export const DEVICE_KEY = "pabu-device-2026";
+
+export function deviceId() {
+  let id = localStorage.getItem(DEVICE_KEY);
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem(DEVICE_KEY, id);
+  }
+  return id;
+}
 
 export type BallotChoice = {
   id: string;

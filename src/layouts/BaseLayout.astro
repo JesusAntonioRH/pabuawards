@@ -4,32 +4,36 @@ import "../styles/global.css";
 import ParticleField from "../components/ParticleField.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
+import { withBase } from "../lib/paths";
 
 interface Props {
   title?: string;
   description?: string;
   variant?: "public" | "admin" | "gala" | "home";
+  adminGate?: boolean;
 }
 
 const {
   title = "Pabu Awards 2026",
   description = "La noche de oro de la comunidad Pabstraps.",
   variant = "public",
+  adminGate = variant === "admin",
 } = Astro.props;
 
 const showHeader = variant !== "gala";
 const showFooter = variant === "public" || variant === "home";
 const showParticles = variant !== "gala";
+const loginPath = withBase("/admin/login");
 ---
 
 <!doctype html>
-<html lang="es">
+<html lang="es" data-admin-gate={adminGate ? "" : undefined}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta name="generator" content={Astro.generator} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href={withBase("/favicon.svg")} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -38,6 +42,30 @@ const showParticles = variant !== "gala";
     />
     <ClientRouter />
     <title>{title}</title>
+    {
+      adminGate && (
+        <script is:inline define:vars={{ loginPath }}>
+          if (!sessionStorage.getItem("pabu-admin-token")) {
+            location.replace(loginPath);
+          }
+        </script>
+      )
+    }
+    <script>
+      import { guardAdminPage, logoutAdmin } from "../lib/admin";
+
+      function bindAdminChrome() {
+        guardAdminPage();
+        document.querySelectorAll<HTMLElement>("[data-admin-logout]").forEach((button) => {
+          if (button.dataset.bound === "1") return;
+          button.dataset.bound = "1";
+          button.addEventListener("click", () => logoutAdmin());
+        });
+      }
+
+      bindAdminChrome();
+      document.addEventListener("astro:page-load", bindAdminChrome);
+    </script>
   </head>
   <body class:list={["relative overflow-x-hidden", variant === "gala" && "gala-body"]}>
     {showParticles && <ParticleField />}

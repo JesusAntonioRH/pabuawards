@@ -1,12 +1,13 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { eventMeta } from "../data/mock";
+import { eventMeta } from "../data/event";
+import { withBase } from "../lib/paths";
 ---
 
 <BaseLayout title="Pabu Awards 2026" variant="home">
   <section class="hero relative flex min-h-[calc(100vh-4.5rem)] flex-col items-center justify-center overflow-hidden px-5 py-12 text-center">
     <div class="hero-wash" aria-hidden="true">
-      <img src="/brand/paburox-logo-lg.png" alt="" width="1200" height="1200" decoding="async" />
+      <img src={withBase("/brand/paburox-logo-lg.png")} alt="" width="1200" height="1200" decoding="async" />
     </div>
 
     <div class="relative z-10 flex w-full max-w-4xl flex-col items-center">
@@ -37,10 +38,10 @@ import { eventMeta } from "../data/mock";
       </p>
 
       <div class="fade-up fade-up-delay-2 hero-emblem mt-8">
-        <img src="/brand/paburox-logo-lg.png" alt="PaburoX" width="1200" height="1200" decoding="async" />
+        <img src={withBase("/brand/paburox-logo-lg.png")} alt="PaburoX" width="1200" height="1200" decoding="async" />
       </div>
 
-      <a href="/votar" class="vote-cta fade-up fade-up-delay-3 mt-10" transition:name="vote-cta">
+      <a href={withBase("/votar")} class="vote-cta fade-up fade-up-delay-3 mt-10" transition:name="vote-cta">
         <span class="vote-cta__glow" aria-hidden="true"></span>
         <span class="vote-cta__label">Votar</span>
         <span class="vote-cta__sub">Entra a la premiación</span>

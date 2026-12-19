@@ -1,10 +1,11 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { loadCategories } from "../../lib/categories";
+import { withBase } from "../../lib/paths";
 
 const categories = await loadCategories();
-const openCategories = categories.filter((category) => category.votingOpen);
-const closedCategories = categories.filter((category) => !category.votingOpen);
+const openCategories = categories.filter((category) => category.votingOpen && !category.surprise);
+const closedCategories = categories.filter((category) => !category.votingOpen && !category.surprise);
 const clipCategories = openCategories.filter((category) => category.kind === "clip");
 const textCategories = openCategories.filter((category) => category.kind === "text");
 
@@ -47,7 +48,7 @@ const groups = [
                 return (
                   <li>
                     <a
-                      href={`/votar/${category.slug}`}
+                      href={withBase(`/votar/${category.slug}`)}
                       class="ballot-row flex items-center gap-4 px-4 py-4 transition hover:bg-pine/30"
                       data-ballot-slug={category.slug}
                     >
@@ -86,7 +87,24 @@ const groups = [
   </section>
 
   <script>
-    import { readBallot } from "../../lib/ballot";
+    import { apiBase } from "../../lib/categories";
+    import { deviceId, readBallot, writeChoice } from "../../lib/ballot";
+
+    async function syncBallot() {
+      try {
+        const response = await fetch(`${apiBase}/votes?device=${encodeURIComponent(deviceId())}`);
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!Array.isArray(data.votes)) return;
+        data.votes.forEach((vote: { category?: string; nominationId?: string; title?: string }) => {
+          if (vote.category && vote.nominationId && vote.title) {
+            writeChoice(vote.category, { id: vote.nominationId, title: vote.title });
+          }
+        });
+      } catch {
+        /* La boleta local sigue visible si la API todavía no tiene la ruta. */
+      }
+    }
 
     function paintBallot() {
       const ballot = readBallot();
@@ -116,8 +134,13 @@ const groups = [
       if (bar) bar.style.width = rows.length ? `${(done / rows.length) * 100}%` : "0%";
     }
 
-    paintBallot();
-    document.addEventListener("astro:page-load", paintBallot);
+    async function refreshBallot() {
+      await syncBallot();
+      paintBallot();
+    }
+
+    refreshBallot();
+    document.addEventListener("astro:page-load", refreshBallot);
   </script>
 </BaseLayout>
 

@@ -1,0 +1,268 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import { categories } from "../../../data/event";
+import { withBase } from "../../../lib/paths";
+
+export function getStaticPaths() {
+  return categories.map((category) => ({
+    params: { slug: category.slug },
+  }));
+}
+
+const { slug } = Astro.params;
+const category = categories.find((item) => item.slug === slug);
+
+if (!category) {
+  return Astro.redirect(withBase("/admin"));
+}
+
+---
+
+<BaseLayout title={`${category.name} — Admin`} variant="admin">
+  <section
+    class="mx-auto max-w-3xl px-5 py-12"
+    data-admin-category
+    data-slug={category.slug}
+    data-surprise={category.surprise ? "1" : "0"}
+    data-event={category.slug === "mejor-evento" ? "1" : "0"}
+  >
+    <a href={withBase("/admin")} class="text-[11px] tracking-[0.2em] text-muted uppercase hover:text-gold-bright">← Administración</a>
+    <p class="mt-5 text-[11px] tracking-[0.24em] text-gold uppercase">
+      {category.surprise ? "Premio sorpresa" : "Votación pública"}
+    </p>
+    <h1 class="mt-2 font-display text-4xl tracking-[0.06em] text-silver">{category.name}</h1>
+    <p class="mt-3 text-sm text-muted">{category.description}</p>
+
+    {
+      category.surprise ? (
+        <form class="mt-8 space-y-5" data-award-form>
+          <label class="block space-y-2">
+            <span class="text-[10px] tracking-[0.2em] text-gold uppercase">Ganador</span>
+            <input
+              name="winner"
+              required
+              maxlength="80"
+              placeholder="Nombre de la persona"
+              class="w-full border border-gold/40 bg-void/80 px-3 py-3 text-sm text-silver outline-none focus:border-gold-bright"
+            />
+          </label>
+          <label class="block space-y-2">
+            <span class="text-[10px] tracking-[0.2em] text-gold uppercase">Menciones honoríficas</span>
+            <textarea
+              name="mentions"
+              rows="4"
+              placeholder="Una persona por línea. Máximo 5."
+              class="w-full border border-emerald/30 bg-void/80 px-3 py-3 text-sm text-silver outline-none focus:border-gold"
+            />
+          </label>
+          <div class="flex flex-wrap items-center gap-4">
+            <button type="submit" class="btn-solid">Guardar ganador</button>
+            <p class="text-sm text-muted" data-award-status></p>
+          </div>
+        </form>
+      ) : category.slug === "mejor-evento" ? (
+        <form class="mt-8 space-y-5" data-event-form>
+          <p class="text-sm text-muted">Escribe hasta 3 eventos. Cada uno lleva su clip de Twitch.</p>
+          {[1, 2, 3].map((slot) => (
+            <div class="space-y-3 border border-emerald/20 p-4">
+              <p class="text-[10px] tracking-[0.18em] text-gold uppercase">Opción {slot}</p>
+              <input name={`title-${slot}`} maxlength="80" placeholder="Nombre del evento" class="w-full border border-emerald/30 bg-void/80 px-3 py-3 text-sm text-silver outline-none focus:border-gold" />
+              <input name={`clip-${slot}`} placeholder="https://www.twitch.tv/paburox/clip/..." class="w-full border border-emerald/30 bg-void/80 px-3 py-3 text-sm text-silver outline-none focus:border-gold" />
+            </div>
+          ))}
+          <div class="flex flex-wrap items-center gap-4">
+            <button type="submit" class="btn-solid">Guardar eventos</button>
+            <p class="text-sm text-muted" data-event-status></p>
+          </div>
+        </form>
+      ) : (
+        <div class="mt-8">
+          <p class="text-[10px] tracking-[0.2em] text-gold uppercase">Conteo actual</p>
+          <div class="mt-3 divide-y divide-emerald/15 border border-emerald/20" data-results>
+            <p class="px-4 py-4 text-sm text-muted" data-results-empty>Todavía no hay nominados en esta categoría.</p>
+          </div>
+          <p class="mt-4 text-sm text-muted">Máximo 3 opciones. El conteo sale de los votos guardados.</p>
+        </div>
+      )
+    }
+  </section>
+
+  <script>
+    import { adminHeaders, bounceIfUnauthorized } from "../../../lib/admin";
+    import { apiBase } from "../../../lib/categories";
+
+    function page() {
+      return document.querySelector<HTMLElement>("[data-admin-category]");
+    }
+
+    async function loadAward() {
+      const root = page();
+      const form = document.querySelector<HTMLFormElement>("[data-award-form]");
+      if (!root || !form || root.dataset.surprise !== "1") return;
+      const status = form.querySelector("[data-award-status]");
+      try {
+        const response = await fetch(`${apiBase}/awards`, { headers: adminHeaders() });
+        if (bounceIfUnauthorized(response)) return;
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || data.message || "No se pudieron leer los ganadores");
+        const award = (data.awards || []).find((item: { category?: string }) => item.category === root.dataset.slug);
+        const winner = form.elements.namedItem("winner") as HTMLInputElement | null;
+        const mentions = form.elements.namedItem("mentions") as HTMLTextAreaElement | null;
+        if (winner) winner.value = award?.winner || "";
+        if (mentions) mentions.value = (award?.mentions || []).join("\n");
+        if (status) status.textContent = award?.winner ? "Guardado en la base" : "";
+      } catch (error) {
+        if (status) {
+          status.textContent =
+            error instanceof Error && error.message !== "Failed to fetch"
+              ? error.message
+              : "Falta publicar la ruta de ganadores en la API";
+        }
+      }
+    }
+
+    async function loadResults() {
+      const root = page();
+      const box = document.querySelector("[data-results]");
+      if (!root || !box || root.dataset.surprise === "1") return;
+      try {
+        const [nomsResponse, resultsResponse] = await Promise.all([
+          fetch(`${apiBase}/nominations?category=${encodeURIComponent(root.dataset.slug ?? "")}`),
+          fetch(`${apiBase}/results`, { headers: adminHeaders() }),
+        ]);
+        const nomsData = await nomsResponse.json().catch(() => ({}));
+        if (bounceIfUnauthorized(resultsResponse)) return;
+        const resultsData = await resultsResponse.json().catch(() => ({}));
+        const nominations = Array.isArray(nomsData.nominations) ? nomsData.nominations.slice(0, 3) : [];
+        const group = (resultsData.results || []).find((item: { category?: string }) => item.category === root.dataset.slug);
+        const votes = new Map((group?.nominations || []).map((item: { nominationId?: string; votes?: number }) => [item.nominationId, item.votes ?? 0]));
+        box.innerHTML = "";
+        if (nominations.length === 0) {
+          box.innerHTML = `<p class="px-4 py-4 text-sm text-muted">Todavía no hay nominados en esta categoría.</p>`;
+          return;
+        }
+        nominations.forEach((nomination: { id?: string; title?: string }) => {
+          const row = document.createElement("div");
+          row.className = "flex items-center justify-between gap-4 px-4 py-3";
+          row.dataset.nominationId = nomination.id ?? "";
+          const title = document.createElement("p");
+          title.className = "font-display text-lg text-silver";
+          title.textContent = nomination.title ?? "";
+          const count = document.createElement("p");
+          count.className = "font-display text-xl text-gold-bright";
+          count.textContent = String(votes.get(nomination.id) ?? 0);
+          row.append(title, count);
+          box.appendChild(row);
+        });
+      } catch {
+        /* El conteo se queda en 0 si la API no responde. */
+      }
+    }
+
+    function bindAwardForm() {
+      const form = document.querySelector<HTMLFormElement>("[data-award-form]");
+      const root = page();
+      if (!form || !root || form.dataset.bound === "1") return;
+      form.dataset.bound = "1";
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const status = form.querySelector("[data-award-status]");
+        const winner = (form.elements.namedItem("winner") as HTMLInputElement).value;
+        const mentions = (form.elements.namedItem("mentions") as HTMLTextAreaElement).value
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean);
+        if (status) status.textContent = "Guardando";
+        try {
+          const response = await fetch(`${apiBase}/awards`, {
+            method: "POST",
+            headers: adminHeaders(true),
+            body: JSON.stringify({ category: root.dataset.slug, winner, mentions }),
+          });
+          if (bounceIfUnauthorized(response)) return;
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.error || data.message || "No se pudo guardar");
+          if (status) status.textContent = "Ganador guardado";
+        } catch (error) {
+          if (status) {
+            status.textContent =
+              error instanceof Error && error.message !== "Failed to fetch"
+                ? error.message
+                : "Falta publicar la ruta de ganadores en la API";
+          }
+        }
+      });
+    }
+
+    async function loadEventForm() {
+      const root = page();
+      const form = document.querySelector<HTMLFormElement>("[data-event-form]");
+      if (!root || !form || root.dataset.event !== "1") return;
+      const status = form.querySelector("[data-event-status]");
+      try {
+        const response = await fetch(`${apiBase}/nominations?category=mejor-evento`);
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || data.message || "No se pudieron leer los eventos");
+        (data.nominations || []).slice(0, 3).forEach((nomination: { title?: string; clipUrl?: string }, index: number) => {
+          const title = form.elements.namedItem(`title-${index + 1}`) as HTMLInputElement | null;
+          const clip = form.elements.namedItem(`clip-${index + 1}`) as HTMLInputElement | null;
+          if (title) title.value = nomination.title ?? "";
+          if (clip) clip.value = nomination.clipUrl ?? "";
+        });
+      } catch (error) {
+        if (status) {
+          status.textContent =
+            error instanceof Error && error.message !== "Failed to fetch"
+              ? error.message
+              : "Falta publicar la ruta de nominaciones en la API";
+        }
+      }
+    }
+
+    function bindEventForm() {
+      const form = document.querySelector<HTMLFormElement>("[data-event-form]");
+      if (!form || form.dataset.bound === "1") return;
+      form.dataset.bound = "1";
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const status = form.querySelector("[data-event-status]");
+        const nominations = [1, 2, 3]
+          .map((slot) => ({
+            title: (form.elements.namedItem(`title-${slot}`) as HTMLInputElement).value.trim(),
+            clipUrl: (form.elements.namedItem(`clip-${slot}`) as HTMLInputElement).value.trim(),
+          }))
+          .filter((item) => item.title || item.clipUrl);
+        if (status) status.textContent = "Guardando";
+        try {
+          const response = await fetch(`${apiBase}/nominations`, {
+            method: "POST",
+            headers: adminHeaders(true),
+            body: JSON.stringify({ category: "mejor-evento", nominations }),
+          });
+          if (bounceIfUnauthorized(response)) return;
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.error || data.message || "No se pudieron guardar los eventos");
+          if (status) status.textContent = "Eventos guardados";
+        } catch (error) {
+          if (status) {
+            status.textContent =
+              error instanceof Error && error.message !== "Failed to fetch"
+                ? error.message
+                : "Falta publicar la ruta de nominaciones en la API";
+          }
+        }
+      });
+    }
+
+    function setupAdminCategory() {
+      bindAwardForm();
+      bindEventForm();
+      loadAward();
+      loadEventForm();
+      loadResults();
+    }
+
+    setupAdminCategory();
+    document.addEventListener("astro:page-load", setupAdminCategory);
+  </script>
+</BaseLayout>

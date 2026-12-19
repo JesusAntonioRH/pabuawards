@@ -1,110 +1,26 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { categories, nominations } from "../../data/mock";
+import { categories } from "../../data/event";
+import { withBase } from "../../lib/paths";
+
+const publicCategories = categories.filter((category) => !category.surprise);
 ---
 
 <BaseLayout title="Nominaciones — Admin" variant="admin">
-  <section class="mx-auto max-w-5xl px-5 py-14">
-    <div class="mb-8">
-      <a href="/admin" class="text-[11px] tracking-[0.2em] text-muted uppercase hover:text-gold-bright">← Panel</a>
-      <h1 class="mt-3 font-display text-3xl tracking-[0.1em] text-silver text-glow-silver">Nominaciones</h1>
-      <p class="mt-2 text-sm text-muted">
-        Clips = link de Twitch/YouTube. Texto = persona / lore / chiste local (sin video).
-      </p>
-    </div>
+  <section class="mx-auto max-w-3xl px-5 py-12">
+    <a href={withBase("/admin")} class="text-[11px] tracking-[0.2em] text-muted uppercase hover:text-gold-bright">← Administración</a>
+    <h1 class="mt-3 font-display text-4xl tracking-[0.08em] text-silver">Nominaciones</h1>
+    <p class="mt-3 text-sm text-muted">Cada categoría pública admite hasta 3 opciones. Mejor evento se carga desde su ficha.</p>
 
-    <form class="panel mb-10 grid gap-4 p-5 sm:grid-cols-2" id="nomination-form">
-      <label class="block space-y-2">
-        <span class="text-[10px] tracking-[0.2em] text-gold uppercase">Categoría</span>
-        <select name="category" required class="w-full border border-emerald/40 bg-void/80 px-3 py-3 text-sm text-silver outline-none focus:border-gold">
-          {
-            categories.map((category) => (
-              <option value={category.slug} data-kind={category.kind}>
-                {category.name} ({category.kind === "clip" ? "clip" : "texto"})
-              </option>
-            ))
-          }
-        </select>
-      </label>
-      <label class="block space-y-2">
-        <span class="text-[10px] tracking-[0.2em] text-gold uppercase">Título</span>
-        <input name="title" required class="w-full border border-emerald/40 bg-void/80 px-3 py-3 text-sm text-silver outline-none focus:border-gold" />
-      </label>
-      <label class="block space-y-2 sm:col-span-2" data-field="clip">
-        <span class="text-[10px] tracking-[0.2em] text-gold uppercase">URL del clip</span>
-        <input
-          name="clipUrl"
-          type="url"
-          placeholder="https://clips.twitch.tv/..."
-          class="w-full border border-emerald/40 bg-void/80 px-3 py-3 text-sm text-silver outline-none focus:border-gold"
-        />
-      </label>
-      <label class="block space-y-2 sm:col-span-2" data-field="text" hidden>
-        <span class="text-[10px] tracking-[0.2em] text-gold uppercase">Persona / sujeto</span>
-        <input
-          name="subject"
-          placeholder="Nombre del viewer o del lore"
-          class="w-full border border-emerald/40 bg-void/80 px-3 py-3 text-sm text-silver outline-none focus:border-gold"
-        />
-      </label>
-      <label class="block space-y-2 sm:col-span-2">
-        <span class="text-[10px] tracking-[0.2em] text-gold uppercase">Descripción</span>
-        <textarea name="description" rows="2" class="w-full border border-emerald/40 bg-void/80 px-3 py-3 text-sm text-silver outline-none focus:border-gold"></textarea>
-      </label>
-      <button type="submit" class="btn-solid sm:col-span-2">Agregar nominación (mock)</button>
-    </form>
-
-    <div class="space-y-3">
+    <div class="mt-8 divide-y divide-emerald/15 border border-emerald/20">
       {
-        nominations.map((nomination) => {
-          const category = categories.find((item) => item.slug === nomination.categorySlug);
-          return (
-            <article class="panel flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p class="text-[10px] tracking-[0.18em] text-gold uppercase">
-                  {category?.name ?? nomination.categorySlug} · {nomination.kind}
-                </p>
-                <h2 class="mt-1 font-display text-lg text-silver">{nomination.title}</h2>
-                <p class="mt-1 truncate text-xs text-muted">
-                  {nomination.kind === "clip" ? nomination.clipUrl : `♥ ${nomination.subject ?? "—"}`}
-                </p>
-              </div>
-              <div class="flex items-center gap-3">
-                <span class="text-xs text-muted">{nomination.votes} votos</span>
-                {nomination.clipUrl && (
-                  <a class="btn-outline !px-3 !py-2 !text-[10px]" href={nomination.clipUrl} target="_blank" rel="noreferrer">
-                    Ver clip
-                  </a>
-                )}
-              </div>
-            </article>
-          );
-        })
+        publicCategories.map((category) => (
+          <a href={withBase(`/admin/categorias/${category.slug}`)} class="flex items-center justify-between gap-4 px-4 py-4 transition hover:bg-pine/30">
+            <span class="font-display text-lg text-silver">{category.name}</span>
+            <span class="text-[10px] tracking-[0.16em] text-gold-bright uppercase">Abrir</span>
+          </a>
+        ))
       }
     </div>
   </section>
-
-  <script>
-    const form = document.getElementById("nomination-form") as HTMLFormElement | null;
-    const select = form?.querySelector('select[name="category"]') as HTMLSelectElement | null;
-    const clipField = form?.querySelector('[data-field="clip"]') as HTMLElement | null;
-    const textField = form?.querySelector('[data-field="text"]') as HTMLElement | null;
-
-    function syncFields() {
-      const option = select?.selectedOptions[0];
-      const kind = option?.dataset.kind ?? "clip";
-      if (clipField) clipField.hidden = kind !== "clip";
-      if (textField) textField.hidden = kind !== "text";
-    }
-
-    select?.addEventListener("change", syncFields);
-    syncFields();
-
-    form?.addEventListener("submit", (event) => {
-      event.preventDefault();
-      alert("Nominación agregada (mock).");
-      form.reset();
-      syncFields();
-    });
-  </script>
 </BaseLayout>

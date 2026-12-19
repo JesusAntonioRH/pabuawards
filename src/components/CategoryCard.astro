@@ -1,5 +1,6 @@
 ---
-import type { Category } from "../data/mock";
+import type { Category } from "../data/event";
+import { withBase } from "../lib/paths";
 
 interface Props {
   category: Category;
@@ -10,7 +11,7 @@ const { category, featured = false } = Astro.props;
 ---
 
 <a
-  href={`/votar/${category.slug}`}
+  href={withBase(`/votar/${category.slug}`)}
   class:list={[
     "panel group block p-5 transition duration-300 hover:-translate-y-1 hover:border-gold/60",
     featured && "panel-gold pulse-glow",

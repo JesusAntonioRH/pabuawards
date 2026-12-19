@@ -1,17 +1,18 @@
 ---
+import { withBase } from "../lib/paths";
+
 interface Props {
   variant?: "public" | "home" | "admin";
 }
 
 const { variant = "public" } = Astro.props;
 
-const publicLinks = [{ href: "/votar", label: "Votar" }];
+const publicLinks = [{ href: withBase("/votar"), label: "Votar" }];
 const adminLinks = [
-  { href: "/admin", label: "Panel" },
-  { href: "/admin/clips", label: "Vault clips" },
-  { href: "/admin/categorias", label: "Categorías" },
-  { href: "/admin/nominaciones", label: "Nominaciones" },
-  { href: "/gala", label: "Gala" },
+  { href: withBase("/admin"), label: "Panel" },
+  { href: withBase("/admin/categorias"), label: "Categorías" },
+  { href: withBase("/admin/clips"), label: "Clips" },
+  { href: withBase("/gala"), label: "Gala" },
 ];
 
 const links = variant === "admin" ? adminLinks : variant === "home" ? [] : publicLinks;
@@ -19,7 +20,7 @@ const links = variant === "admin" ? adminLinks : variant === "home" ? [] : publi
 
 <header class="relative z-20 border-b border-emerald/20 bg-void/40 backdrop-blur-md">
   <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
-    <a href="/" class="group flex items-center gap-3" transition:name="brand">
+    <a href={withBase("/")} class="group flex items-center gap-3" transition:name="brand">
       <span class="font-display text-lg tracking-[0.2em] text-silver text-glow-silver transition group-hover:text-gold-bright">
         PABU AWARDS
       </span>
@@ -40,12 +41,8 @@ const links = variant === "admin" ? adminLinks : variant === "home" ? [] : publi
     </nav>
 
     {
-      variant === "admin" ? (
-        <a href="/" class="btn-outline !px-3 !py-2 !text-[10px]">Salir</a>
-      ) : (
-        <a href="/admin" class="text-[10px] tracking-[0.2em] text-muted/50 uppercase transition hover:text-muted">
-          Admin
-        </a>
+      variant === "admin" && (
+        <button type="button" class="btn-outline !px-3 !py-2 !text-[10px]" data-admin-logout>Salir</button>
       )
     }
   </div>

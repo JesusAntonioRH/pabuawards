@@ -1,85 +1,30 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { categories } from "../../data/mock";
+import { categories } from "../../data/event";
+import { withBase } from "../../lib/paths";
 ---
 
 <BaseLayout title="Categorías — Admin" variant="admin">
-  <section class="mx-auto max-w-5xl px-5 py-14">
-    <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <a href="/admin" class="text-[11px] tracking-[0.2em] text-muted uppercase hover:text-gold-bright">← Panel</a>
-        <h1 class="mt-3 font-display text-3xl tracking-[0.1em] text-silver text-glow-silver">Categorías</h1>
-      </div>
-      <button type="button" class="btn-solid" id="add-category">+ Nueva categoría (mock)</button>
-    </div>
+  <section class="mx-auto max-w-5xl px-5 py-12">
+    <a href={withBase("/admin")} class="text-[11px] tracking-[0.2em] text-muted uppercase hover:text-gold-bright">← Administración</a>
+    <h1 class="mt-3 font-display text-4xl tracking-[0.08em] text-silver">Categorías</h1>
+    <p class="mt-3 max-w-xl text-sm text-muted">Abre una categoría para ver votos o guardar al ganador.</p>
 
-    <form class="panel mb-8 grid gap-4 p-5 sm:grid-cols-2" id="category-form">
-      <label class="block space-y-2 sm:col-span-1">
-        <span class="text-[10px] tracking-[0.2em] text-gold uppercase">Nombre</span>
-        <input name="name" required placeholder="Mejor Fail" class="w-full border border-emerald/40 bg-void/80 px-3 py-3 text-sm text-silver outline-none focus:border-gold" />
-      </label>
-      <label class="block space-y-2">
-        <span class="text-[10px] tracking-[0.2em] text-gold uppercase">Icono</span>
-        <input name="icon" placeholder="★" class="w-full border border-emerald/40 bg-void/80 px-3 py-3 text-sm text-silver outline-none focus:border-gold" />
-      </label>
-      <label class="block space-y-2 sm:col-span-2">
-        <span class="text-[10px] tracking-[0.2em] text-gold uppercase">Descripción</span>
-        <textarea name="description" rows="2" class="w-full border border-emerald/40 bg-void/80 px-3 py-3 text-sm text-silver outline-none focus:border-gold"></textarea>
-      </label>
-      <p class="sm:col-span-2 text-xs text-muted">Mock UI — en AWS esto creará el registro real.</p>
-    </form>
-
-    <div class="panel overflow-x-auto">
-      <table class="w-full min-w-[640px] text-left text-sm">
-        <thead class="border-b border-emerald/30 text-[10px] tracking-[0.18em] text-gold uppercase">
-          <tr>
-            <th class="px-4 py-3 font-medium">Categoría</th>
-            <th class="px-4 py-3 font-medium">Nominaciones</th>
-            <th class="px-4 py-3 font-medium">Estado</th>
-            <th class="px-4 py-3 font-medium">Acción</th>
-          </tr>
-        </thead>
-        <tbody>
-          {
-            categories.map((category) => (
-              <tr class="border-b border-emerald/15 text-muted">
-                <td class="px-4 py-4 text-silver">
-                  <span class="mr-2 text-gold-bright">{category.icon}</span>
-                  {category.name}
-                </td>
-                <td class="px-4 py-4">{category.nominationCount}</td>
-                <td class="px-4 py-4">
-                  {category.votingOpen ? <span class="text-emerald-glow">Abierta</span> : <span>Cerrada</span>}
-                </td>
-                <td class="px-4 py-4">
-                  <button type="button" class="btn-outline !px-3 !py-2 !text-[10px]" data-toggle-vote>
-                    {category.votingOpen ? "Cerrar" : "Abrir"}
-                  </button>
-                </td>
-              </tr>
-            ))
-          }
-        </tbody>
-      </table>
+    <div class="mt-8 divide-y divide-emerald/15 border border-emerald/20">
+      {
+        categories.map((category) => (
+          <a href={withBase(`/admin/categorias/${category.slug}`)} class="flex items-center gap-4 px-4 py-4 transition hover:bg-pine/30">
+            <span class="w-8 text-center font-display text-xl text-gold-bright">{category.icon}</span>
+            <span class="min-w-0 flex-1">
+              <span class="block font-display text-lg text-silver">{category.name}</span>
+              <span class="mt-1 block text-xs text-muted">
+                {category.surprise ? "Sorpresa · la elige el equipo" : "Pública · la vota la comunidad"}
+              </span>
+            </span>
+            <span class="text-[10px] tracking-[0.16em] text-gold-bright uppercase">Abrir</span>
+          </a>
+        ))
+      }
     </div>
   </section>
-
-  <script>
-    document.getElementById("category-form")?.addEventListener("submit", (event) => {
-      event.preventDefault();
-      alert("Categoría guardada (mock). Conectaremos AWS después.");
-    });
-
-    document.getElementById("add-category")?.addEventListener("click", () => {
-      document.getElementById("category-form")?.scrollIntoView({ behavior: "smooth" });
-    });
-
-    document.querySelectorAll("[data-toggle-vote]").forEach((button) => {
-      button.addEventListener("click", () => {
-        const btn = button as HTMLButtonElement;
-        const open = btn.textContent?.includes("Cerrar");
-        btn.textContent = open ? "Abrir" : "Cerrar";
-      });
-    });
-  </script>
 </BaseLayout>
